@@ -1,0 +1,474 @@
+{
+  "name": "Спринт 1 — Цифровой двойник технолога",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dairy-twin",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d942cb13-0496-435e-b244-5c6cadb032f5",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1632,
+        16
+      ],
+      "webhookId": "dairy-twin-sprint1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "request.product",
+              "value": "={{ $json.body.product }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "request.issue",
+              "value": "={{ $json.body.issue }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "request.priority",
+              "value": "={{ $json.body.priority ?? 'normal' }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "meta.operator",
+              "value": "={{ $json.body.operator ?? 'unknown' }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "meta.date",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c4706b81-1f12-4579-89f9-30e5810669eb",
+      "name": "Structure for AI",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1392,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://httpbin.org/post",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "problem",
+              "value": "={{ $json.request.issue }}"
+            },
+            {
+              "name": "product",
+              "value": "={{ $json.request.product }}"
+            },
+            {
+              "name": "priority",
+              "value": "={{ $json.request.priority }}"
+            },
+            {
+              "name": "timestamp",
+              "value": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3b69508d-047b-4f79-a8de-afc9946a7d2c",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1152,
+        16
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "19d20b69-0833-4765-9d63-7dd153bf568a",
+      "name": "IF — Error?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "answer",
+              "value": "Сервис временно недоступен. Попробуйте через несколько минут.",
+              "type": "string"
+            },
+            {
+              "id": "e3",
+              "name": "product",
+              "value": "={{ $('Structure for AI').item.json.request.product }}",
+              "type": "string"
+            },
+            {
+              "id": "e4",
+              "name": "operator",
+              "value": "={{ $('Structure for AI').item.json.meta.operator }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d540b525-9d6f-4612-83ff-00d40fa543d9",
+      "name": "Set Error Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -672,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "status",
+              "value": "ok",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "answer",
+              "value": "Запрос принят. Система анализирует проблему.",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "product",
+              "value": "={{ $('Structure for AI').item.json.request.product }}",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "operator",
+              "value": "={{ $('Structure for AI').item.json.meta.operator }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c2e957ad-b6ff-478e-9cf4-76c3a4cc62e9",
+      "name": "Set Success Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -672,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: $json.status, answer: $json.answer, product: $json.product }) }}",
+        "options": {
+          "responseCode": 503
+        }
+      },
+      "id": "7168eeba-6ead-4d6f-913c-e67fec9d0b8a",
+      "name": "Respond — Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -432,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: $('Set Success Response').item.json.status, answer: $('Set Success Response').item.json.answer, product: $('Set Success Response').item.json.product }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "704b72a9-859f-4174-b582-c37df05ad091",
+      "name": "Respond — Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -208,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ⚙️ Настройка data table\n\n1. Создай таблицу с колонками:\n   `date | operator | product | status | answer`",
+        "height": 172,
+        "width": 512,
+        "color": 5
+      },
+      "id": "8805ce0d-b14b-4352-a468-a33b445e74cd",
+      "name": "Sticky Note — Sheets",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -992,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 📥 Формат входящего запроса\n\nPOST `/webhook/dairy-twin`\n\n```json\n{\n  \"product\": \"Творог 9%\",\n  \"issue\": \"кислотность 95°Т, норма 85°Т\",\n  \"priority\": \"high\",\n  \"operator\": \"Петрова М.В.\"\n}\n```\n\nТестировать через curl или Postman.",
+        "height": 332,
+        "width": 636,
+        "color": 3
+      },
+      "id": "53c4a7f1-09e4-4787-9a8e-2c409b8e2ffb",
+      "name": "Sticky Note — Input",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1632,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "WqzyNUWgWX9dfJkj",
+          "mode": "list",
+          "cachedResultName": "MillkReport",
+          "cachedResultUrl": "/projects/drixylFGl3GD6rsD/datatables/WqzyNUWgWX9dfJkj"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operator": "={{ $json.operator }}",
+            "product": "={{ $json.product }}",
+            "answer": "={{ $json.answer }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "operator",
+              "displayName": "operator",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "product",
+              "displayName": "product",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "answer",
+              "displayName": "answer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -464,
+        128
+      ],
+      "id": "a9cf4083-ec70-472e-96a2-4042bb54e248",
+      "name": "Insert row"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Structure for AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structure for AI": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "IF — Error?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF — Error?": {
+      "main": [
+        [
+          {
+            "node": "Set Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Error Response": {
+      "main": [
+        [
+          {
+            "node": "Respond — Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Success Response": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row": {
+      "main": [
+        [
+          {
+            "node": "Respond — Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8c5384ff-e836-4cd4-96bb-98a66368de6f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3abf33ebbffbc506e7cd68db0b3c38884038887f05552a1194646ec7f41d0c40"
+  },
+  "id": "evhnbL2DuEwyLbal",
+  "tags": []
+}
